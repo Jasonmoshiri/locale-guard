@@ -1,0 +1,82 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: ["22", "24"]
+        include:
+          - os: windows-latest
+            node: "24"
+          - os: macos-latest
+            node: "24"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests
+        run: npm test
+      - name: Package, install and run, the way a user would
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try" && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/locale-guard-*.tgz
+          npx locale-guard --version
+          npx locale-guard plurals ar he fa
+          cd "$GITHUB_WORKSPACE/examples/demo" && set +e
+          "$RUNNER_TEMP/try/node_modules/.bin/locale-guard"; code=$?
+          test "$code" -eq 1
+
+  typecheck-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Type check (TypeScript and Node types are fetched here only; the package has no dependencies)
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund typescript@5.9.3 @types/node@26.6.11
+          npx tsc -p .
+      - name: Benchmark (fails if the clean files get any finding)
+        run: |
+          node bench/run.ts --out "$RUNNER_TEMP/results.md" | tee "$RUNNER_TEMP/bench.txt"
+          grep -q "^clean: 0 errors, 0 warnings" "$RUNNER_TEMP/bench.txt"
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: guard
+        name: Run this repository's action on the demo project
+        uses: ./
+        with:
+          working-directory: examples/demo
+          since: none
+          fail-on: never
+      - name: The action found the demo's mistakes
+        env:
+          ERRORS: ${{ steps.guard.outputs.errors }}
+          WARNINGS: ${{ steps.guard.outputs.warnings }}
+        run: test "$ERRORS" = 7 && test "$WARNINGS" = 2
