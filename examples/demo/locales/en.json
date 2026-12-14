@@ -1,0 +1,11 @@
+{
+  "inbox": {
+    "title": "Inbox",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
+  },
+  "share": "{name} shared “{file}” with you",
+  "search": "Search (name or email)",
+  "save": "Save your changes?",
+  "welcome": "Welcome to Acme",
+  "sent": "Sent to {email}"
+}

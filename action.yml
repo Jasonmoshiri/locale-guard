@@ -1,0 +1,74 @@
+name: locale-guard
+description: Check translation files on pull requests, right-to-left languages included.
+author: Jason Moshiri
+branding:
+  icon: globe
+  color: blue
+
+inputs:
+  paths:
+    description: Files or folders to check, separated by spaces. Default: the "files" in locale-guard.json, or the whole repository.
+    required: false
+    default: ""
+  config:
+    description: Path to the config file. Default: locale-guard.json in the working directory, if there is one.
+    required: false
+    default: ""
+  since:
+    description: Report only problems the pull request adds, compared with this git ref. Default on pull requests is the base branch (check out with fetch-depth 0); "none" checks everything.
+    required: false
+    default: ""
+  fail-on:
+    description: "error (default): fail on errors. warning: also on warnings. never: report only."
+    required: false
+    default: error
+  working-directory:
+    description: Where to run.
+    required: false
+    default: "."
+
+outputs:
+  errors:
+    description: How many errors were found.
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: How many warnings were found.
+    value: ${{ steps.check.outputs.warnings }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+
+    - id: check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        LG_PATHS: ${{ inputs.paths }}
+        LG_CONFIG: ${{ inputs.config }}
+        LG_SINCE: ${{ inputs.since }}
+        LG_FAIL_ON: ${{ inputs.fail-on }}
+        LG_BASE_REF: ${{ github.base_ref }}
+      run: |
+        args=(check --format github --markdown "$RUNNER_TEMP/locale-guard.md" --json "$RUNNER_TEMP/locale-guard.json" --fail-on "$LG_FAIL_ON")
+        if [ -n "$LG_CONFIG" ]; then args+=(--config "$LG_CONFIG"); fi
+        since="$LG_SINCE"
+        if [ -z "$since" ] && [ -n "$LG_BASE_REF" ]; then since="origin/$LG_BASE_REF"; fi
+        if [ "$since" = "none" ]; then since=""; fi
+        if [ -n "$since" ] && ! git rev-parse --verify --quiet "$since^{commit}" > /dev/null; then
+          echo "::notice::locale-guard: $since isn't in this checkout (use fetch-depth: 0), so every problem is reported, not only new ones"
+          since=""
+        fi
+        if [ -n "$since" ]; then args+=(--since "$since"); fi
+        read -ra paths <<< "$LG_PATHS"
+        set +e
+        node "$GITHUB_ACTION_PATH/bin/locale-guard.js" "${args[@]}" "${paths[@]}"
+        code=$?
+        set -e
+        if [ -f "$RUNNER_TEMP/locale-guard.md" ]; then cat "$RUNNER_TEMP/locale-guard.md" >> "$GITHUB_STEP_SUMMARY"; fi
+        if [ -f "$RUNNER_TEMP/locale-guard.json" ]; then
+          node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log("errors=" + r.errors); console.log("warnings=" + r.warnings)' "$RUNNER_TEMP/locale-guard.json" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$code"
