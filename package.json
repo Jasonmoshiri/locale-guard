@@ -1,0 +1,47 @@
+{
+  "name": "locale-guard",
+  "version": "0.1.0",
+  "description": "A pull-request check for translation files that gets right-to-left languages right: placeholders, tags, ICU and plural forms per CLDR, bidi controls, Persian and Arabic letters, scripts, brand terms and length, across JSON, YAML, gettext, XLIFF, Android and Apple formats.",
+  "type": "module",
+  "bin": {
+    "locale-guard": "bin/locale-guard.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "scripts",
+    "action.yml"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p .",
+    "bench": "node bench/run.ts --out docs/results.md",
+    "build": "node scripts/build.js",
+    "prepare": "node scripts/build.js"
+  },
+  "keywords": [
+    "i18n",
+    "l10n",
+    "localization",
+    "translation",
+    "rtl",
+    "bidi",
+    "icu-messageformat",
+    "plurals",
+    "gettext",
+    "xliff",
+    "android",
+    "ios",
+    "github-action"
+  ],
+  "author": "Jason Moshiri",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jasonmoshiri/locale-guard.git"
+  }
+}
