@@ -7,11 +7,11 @@ branding:
 
 inputs:
   paths:
-    description: Files or folders to check, separated by spaces. Default: the "files" in locale-guard.json, or the whole repository.
+    description: 'Files or folders to check, separated by spaces. Default: the "files" in locale-guard.json, or the whole repository.'
     required: false
     default: ""
   config:
-    description: Path to the config file. Default: locale-guard.json in the working directory, if there is one.
+    description: 'Path to the config file. Default: locale-guard.json in the working directory, if there is one.'
     required: false
     default: ""
   since:
